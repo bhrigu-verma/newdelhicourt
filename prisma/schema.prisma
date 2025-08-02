@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Case {
+  id              Int       @id @default(autoincrement())
+  caseNumber      String    @map("case_number") @db.VarChar(50)
+  caseType        String    @map("case_type") @db.VarChar(100)
+  filingYear      Int       @map("filing_year")
+  petitionerName  String?   @map("petitioner_name") @db.Text
+  respondentName  String?   @map("respondent_name") @db.Text
+  filingDate      DateTime? @map("filing_date") @db.Date
+  nextHearingDate DateTime? @map("next_hearing_date") @db.Date
+  caseStatus      String?   @map("case_status") @db.VarChar(50)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  orders    Order[]
+  queryLogs QueryLog[]
+
+  @@index([caseNumber, caseType, filingYear])
+  @@index([createdAt])
+  @@map("cases")
+}
+
+model Order {
+  id          Int       @id @default(autoincrement())
+  caseId      Int       @map("case_id")
+  orderDate   DateTime? @map("order_date") @db.Date
+  orderType   String?   @map("order_type") @db.VarChar(50)
+  pdfUrl      String?   @map("pdf_url") @db.Text
+  pdfFilename String?   @map("pdf_filename") @db.VarChar(255)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  // Relations
+  case Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
+  @@index([orderDate])
+  @@map("orders")
+}
+
+model QueryLog {
+  id           Int      @id @default(autoincrement())
+  caseNumber   String?  @map("case_number") @db.VarChar(50)
+  caseType     String?  @map("case_type") @db.VarChar(100)
+  filingYear   Int?
+  queryParams  Json?    @map("query_params")
+  responseData Json?    @map("response_data")
+  success      Boolean  @default(false)
+  errorMessage String?  @map("error_message") @db.Text
+  ipAddress    String?  @map("ip_address") @db.Inet
+  userAgent    String?  @map("user_agent") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
+  Case         Case?    @relation(fields: [caseId], references: [id])
+  caseId       Int?
+
+  @@index([createdAt])
+  @@index([success])
+  @@index([caseNumber, caseType, filingYear])
+  @@map("query_logs")
+}
